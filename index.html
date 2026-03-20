@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Denizhan OS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0c0f;--bg2:#111116;--bg3:#17171e;--bg4:#1e1e27;
+  --b:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.13);
+  --t:#dddde8;--t2:#888898;--t3:#46465a;
+  --A:#e8a435;--Ad:rgba(232,164,53,.13);--Ag:rgba(232,164,53,.22);
+  --G:#34c77b;--Gd:rgba(52,199,123,.1);
+  --R:#f05252;--Rd:rgba(240,82,82,.12);
+  --B:#5b9cf6;--Bd:rgba(91,156,246,.1);
+  --P:#a78bfa;--Pd:rgba(167,139,250,.1);
+  --T:#2dd4bf;--Td:rgba(45,212,191,.1);
+  --r:9px;--rl:13px;
+  --mono:'DM Mono',monospace;--disp:'Syne',sans-serif;
+}
+body{background:var(--bg);color:var(--t);font-family:var(--mono);font-size:13px;min-height:100vh}
+*::-webkit-scrollbar{width:3px;height:3px}*::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:9px}
+
+/* NAV */
+.nav{background:var(--bg2);border-bottom:1px solid var(--b);padding:0 14px;display:flex;align-items:stretch;justify-content:space-between;position:sticky;top:0;z-index:50}
+.logo{font-family:var(--disp);font-size:15px;font-weight:800;letter-spacing:-.5px;display:flex;align-items:center;gap:0;padding:12px 2px;white-space:nowrap}
+.logo em{color:var(--A);font-style:normal}
+.tabs{display:flex;overflow-x:auto;gap:0}
+.tabs::-webkit-scrollbar{height:0}
+.tab{padding:0 13px;height:100%;display:flex;align-items:center;font-family:var(--mono);font-size:12px;color:var(--t2);cursor:pointer;border:none;background:none;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--t)}.tab.on{color:var(--A);border-bottom-color:var(--A)}
+.nav-r{display:flex;align-items:center;gap:8px;padding:0 2px}
+.sync{font-size:10px;color:var(--t3);display:flex;align-items:center;gap:4px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--G);animation:blink 2.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* LAYOUT */
+.page{display:none;padding:16px;max-width:1100px;margin:0 auto}
+.page.on{display:block}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mb{margin-bottom:12px}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--b);border-radius:var(--rl);padding:16px;transition:border-color .2s}
+.card:hover{border-color:var(--b2)}
+.ch{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.ct{font-family:var(--disp);font-size:13px;font-weight:600}
+.cs{font-size:10px;color:var(--t3);margin-top:2px}
+
+/* TAGS */
+.tag{font-size:10px;padding:2px 8px;border-radius:20px;white-space:nowrap;display:inline-block}
+.tA{background:var(--Ad);color:var(--A);border:1px solid var(--Ag)}
+.tG{background:var(--Gd);color:var(--G);border:1px solid rgba(52,199,123,.2)}
+.tB{background:var(--Bd);color:var(--B);border:1px solid rgba(91,156,246,.2)}
+.tR{background:var(--Rd);color:var(--R);border:1px solid rgba(240,82,82,.25)}
+.tP{background:var(--Pd);color:var(--P);border:1px solid rgba(167,139,250,.2)}
+.tT{background:var(--Td);color:var(--T);border:1px solid rgba(45,212,191,.2)}
+.tN{background:var(--bg3);color:var(--t2);border:1px solid var(--b2)}
+
+/* STAT BOX */
+.sbox{background:var(--bg3);border:1px solid var(--b);border-radius:var(--r);padding:12px;text-align:center}
+.sbox .n{font-family:var(--disp);font-size:24px;font-weight:700;letter-spacing:-1px;line-height:1}
+.sbox .l{font-size:10px;color:var(--t3);margin-top:3px;text-transform:uppercase;letter-spacing:.4px}
+.sbox .s{font-size:11px;color:var(--t3);margin-top:2px}
+
+/* PROGRESS */
+.pl{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--t2);margin-bottom:4px}
+.pt{height:4px;background:var(--bg4);border-radius:999px;margin-bottom:10px;overflow:hidden}
+.pf{height:100%;border-radius:999px;background:var(--A);transition:width .5s ease}
+.pf.g{background:var(--G)}.pf.b{background:var(--B)}.pf.p{background:var(--P)}.pf.t{background:var(--T)}.pf.r{background:var(--R)}
+
+/* SKILL SLIDER */
+.skill-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.skill-label{font-size:11px;color:var(--t2);min-width:160px}
+.skill-slider{flex:1;-webkit-appearance:none;height:4px;border-radius:999px;background:var(--bg4);outline:none;cursor:pointer}
+.skill-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--A);cursor:pointer;border:2px solid var(--bg2)}
+.skill-val{font-size:11px;color:var(--A);min-width:28px;text-align:right;font-weight:500}
+
+/* ROWS */
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b)}
+.row:last-child{border-bottom:none}
+.rn{font-size:12px;color:var(--t)}.rs{font-size:10px;color:var(--t3);margin-top:1px}
+.up{color:var(--G)!important}.dn{color:var(--R)!important}
+
+/* GOAL ITEM */
+.gi{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--b)}
+.gi:last-child{border-bottom:none}
+.gck{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--b2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.gck:hover{border-color:var(--A)}.gck.on{background:var(--A);border-color:var(--A)}
+.gck.on::after{content:'✓';font-size:9px;color:#000;font-weight:700}
+.gt{font-size:12px;color:var(--t2);flex:1}.gt.on{text-decoration:line-through;color:var(--t3)}
+
+/* FINANCIAL COUNTER */
+.fcnt{background:var(--bg3);border:1px solid var(--b);border-radius:var(--r);padding:13px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.fcnt:hover{border-color:var(--b2)}
+.fcnt.today{border-color:rgba(240,82,82,.5);background:rgba(240,82,82,.08)}
+.fcnt.today .fn{color:var(--R)}.fcnt.today .fl{color:var(--R)}
+.fcnt.ticked{border-color:rgba(52,199,123,.3);background:var(--Gd);opacity:.7}
+.fcnt.ticked .fn{color:var(--G);text-decoration:line-through}
+.fn{font-family:var(--disp);font-size:26px;font-weight:700;letter-spacing:-1px;color:var(--A)}
+.fl{font-size:10px;color:var(--t3);margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+.fs{font-size:10px;color:var(--t3);margin-top:1px}
+.tick-hint{position:absolute;top:5px;right:7px;font-size:9px;color:var(--t3)}
+.fcnt.today .tick-hint{color:rgba(240,82,82,.7)}
+
+/* INPUTS */
+input,select,textarea{font-family:var(--mono);font-size:12px;background:var(--bg3);border:1px solid var(--b2);border-radius:var(--r);padding:7px 10px;color:var(--t);outline:none;transition:border-color .15s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--A)}
+select option{background:var(--bg2)}
+
+/* BUTTONS */
+.btn{font-family:var(--mono);font-size:11px;padding:6px 12px;border-radius:8px;border:1px solid var(--b2);background:var(--bg3);color:var(--t2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--A);color:var(--A)}
+.btna{background:var(--Ad);border-color:var(--Ag);color:var(--A)}
+.btna:hover{background:rgba(232,164,53,.2)}
+.btnadd{display:block;width:100%;margin-top:8px;padding:7px;border-radius:8px;border:1px dashed var(--b2);background:none;font-family:var(--mono);font-size:11px;color:var(--t3);cursor:pointer;transition:all .15s}
+.btnadd:hover{border-color:var(--A);color:var(--A)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--t3);text-align:left;padding:7px 8px;border-bottom:1px solid var(--b)}
+td{padding:7px 8px;border-bottom:1px solid var(--b);color:var(--t2)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg3)}
+.del{cursor:pointer;color:var(--t3);font-size:11px;transition:color .15s}
+.del:hover{color:var(--R)}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.on{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--b2);border-radius:var(--rl);padding:20px;width:100%;max-width:400px;max-height:88vh;overflow-y:auto}
+.modal h3{font-family:var(--disp);font-size:14px;font-weight:700;margin-bottom:16px}
+.mr{margin-bottom:10px}
+.mr label{display:block;font-size:10px;color:var(--t3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.mbr{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+
+/* ALERT */
+.alert{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:12px}
+.aA{background:var(--Ad);border:1px solid var(--Ag);color:var(--A)}
+.aR{background:var(--Rd);border:1px solid rgba(240,82,82,.3);color:var(--R)}
+.aG{background:var(--Gd);border:1px solid rgba(52,199,123,.2);color:var(--G)}
+
+/* WEATHER */
+.wbig{font-family:var(--disp);font-size:46px;font-weight:800;letter-spacing:-2px;line-height:1}
+.wbig span{font-size:20px;color:var(--t2)}
+
+/* CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:12px}
+.cal-hdr{font-size:10px;color:var(--t3);text-align:center;padding:4px 0;text-transform:uppercase;letter-spacing:.3px}
+.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:6px;cursor:pointer;transition:all .15s;color:var(--t2);position:relative}
+.cal-day:hover{background:var(--bg3)}
+.cal-day.today{background:var(--A);color:#000;font-weight:700}
+.cal-day.other{color:var(--t3)}
+.cal-day.has-event::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--B)}
+.cal-day.today.has-event::after{background:#000}
+.event-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--b)}
+.event-item:last-child{border-bottom:none}
+.event-dot{width:7px;height:7px;border-radius:50%;margin-top:3px;flex-shrink:0}
+.event-date{font-size:10px;color:var(--t3);min-width:44px;padding-top:1px}
+.event-info p{font-size:12px;color:var(--t)}
+.event-info span{font-size:10px;color:var(--t3)}
+
+/* FORECAST */
+.forecast-num{font-family:var(--disp);font-size:22px;font-weight:700;letter-spacing:-1px}
+.forecast-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b)}
+.forecast-row:last-child{border-bottom:none}
+
+/* ÖLÇÜ */
+.olcu-row{display:flex;gap:8px;flex-wrap:wrap}
+.olcu-stat{background:var(--bg3);border:1px solid var(--b);border-radius:var(--r);padding:10px 14px;text-align:center;min-width:80px;flex:1}
+.olcu-stat .n{font-family:var(--disp);font-size:20px;font-weight:700;color:var(--T)}
+.olcu-stat .l{font-size:10px;color:var(--t3);margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+
+.chart-w{position:relative;height:160px;margin-top:8px}
+.stars{color:var(--A);font-size:12px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.page.on .card{animation:fadeUp .2s ease forwards}
+.page.on .card:nth-child(2){animation-delay:.04s}
+.page.on .card:nth-child(3){animation-delay:.08s}
+@media(max-width:680px){.g2,.g3,.g4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">DENIZHAN<em>OS</em></div>
+  <div class="tabs">
+    <button class="tab on"  onclick="go('brief',this)">☀️ Sabah</button>
+    <button class="tab"     onclick="go('takvim',this)">📅 Takvim</button>
+    <button class="tab"     onclick="go('yatirim',this)">💰 Yatırım</button>
+    <button class="tab"     onclick="go('kitap',this)">📖 Kitap</button>
+    <button class="tab"     onclick="go('film',this)">🎬 Film</button>
+    <button class="tab"     onclick="go('kariyer',this)">🎯 Kariyer</button>
+    <button class="tab"     onclick="go('spor',this)">🏋️ Spor</button>
+  </div>
+  <div class="nav-r">
+    <div class="sync"><span class="dot" id="sdot"></span><span id="stxt">Yükleniyor</span></div>
+    <span class="tag tN" id="tbadge"></span>
+  </div>
+</nav>
+
+<!-- ═══ SABAH ═══ -->
+<div class="page on" id="page-brief">
+  <div id="day-alert" class="alert aR" style="display:none">⚡ <span id="day-alert-txt"></span></div>
+  <div class="g3 mb">
+    <!-- Hava -->
+    <div class="card" style="background:linear-gradient(135deg,#111120,#0c0c18);border-color:rgba(91,156,246,.15)">
+      <div class="ch"><div><div class="ct">Hava Durumu</div><div class="cs">İzmir, TR</div></div><span class="tag tB" id="w-cond">—</span></div>
+      <div class="wbig" id="w-temp">—<span>°C</span></div>
+      <div style="font-size:12px;color:var(--t2);margin-top:5px" id="w-desc">Yükleniyor...</div>
+      <div style="display:flex;gap:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--b)">
+        <div style="font-size:10px;color:var(--t3)">Hissedilen<span style="display:block;color:var(--t2)" id="w-feel">—</span></div>
+        <div style="font-size:10px;color:var(--t3)">Nem<span style="display:block;color:var(--t2)" id="w-hum">—</span></div>
+        <div style="font-size:10px;color:var(--t3)">Rüzgar<span style="display:block;color:var(--t2)" id="w-wind">—</span></div>
+      </div>
+    </div>
+    <!-- Anlık Fiyatlar -->
+    <div class="card">
+      <div class="ch"><div class="ct">Anlık Fiyatlar</div><span class="tag tG" id="price-upd">Canlı</span></div>
+      <div class="row"><div><div class="rn">BTC</div><div class="rs">Bitcoin</div></div><div style="text-align:right"><div class="rn" id="b-btc">—</div><div class="rs" id="b-btcc">—</div></div></div>
+      <div class="row"><div><div class="rn">ETH</div><div class="rs">Ethereum</div></div><div style="text-align:right"><div class="rn" id="b-eth">—</div><div class="rs" id="b-ethc">—</div></div></div>
+      <div class="row"><div><div class="rn">SOL</div><div class="rs">Solana</div></div><div style="text-align:right"><div class="rn" id="b-sol">—</div><div class="rs" id="b-solc">—</div></div></div>
+      <div class="row"><div><div class="rn">USD/TRY</div><div class="rs">Kur</div></div><div style="text-align:right"><div class="rn" id="b-usd">—</div></div></div>
+    </div>
+    <!-- Finansal Sayaçlar -->
+    <div class="card">
+      <div class="ch"><div><div class="ct">Finansal Takvim</div><div class="cs">Kırmızı = bugün — tıkla tamamla</div></div></div>
+      <div class="g2" style="gap:8px">
+        <div class="fcnt" id="fc-10" onclick="tickFC(10)"><div class="tick-hint">tıkla ✓</div><div class="fn" id="fc-10-n">—</div><div class="fl">Yatırım Review</div><div class="fs">Her ayın 10'u</div></div>
+        <div class="fcnt" id="fc-11" onclick="tickFC(11)"><div class="tick-hint">tıkla ✓</div><div class="fn" id="fc-11-n">—</div><div class="fl">Kart Özeti</div><div class="fs">Her ayın 11'i</div></div>
+        <div class="fcnt" id="fc-21" onclick="tickFC(21)"><div class="tick-hint">tıkla ✓</div><div class="fn" id="fc-21-n">—</div><div class="fl">İşbank+DenizBank</div><div class="fs">Her ayın 21'i</div></div>
+        <div class="fcnt" id="fc-27" onclick="tickFC(27)"><div class="tick-hint">tıkla ✓</div><div class="fn" id="fc-27-n">—</div><div class="fl">Akbank Ödeme</div><div class="fs">Her ayın 27'si</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2 mb">
+    <!-- Rutinler -->
+    <div class="card">
+      <div class="ch"><div><div class="ct">Günlük Rutinler</div><div class="cs">Her gün tamamlanmalı</div></div><span class="tag tA" id="r-tag">0/0</span></div>
+      <div id="routine-list">
+        <div class="gi"><div class="gck" data-key="dis" onclick="tickR(this)"></div><div class="gt">🦷 Diş fırçalama</div></div>
+        <div class="gi"><div class="gck" data-key="sebium" onclick="tickR(this)"></div><div class="gt">🧴 Akşam bakım — Sebium</div></div>
+        <div class="gi"><div class="gck" data-key="su" onclick="tickR(this)"></div><div class="gt">💧 3L su</div></div>
+        <div class="gi"><div class="gck" data-key="ilac" onclick="tickR(this)"></div><div class="gt">💊 İlaç / vitamin</div></div>
+        <div class="gi" id="spor-ri" style="display:none"><div class="gck" data-key="spor_gun" onclick="tickR(this)"></div><div class="gt">🏋️ Spor günü</div></div>
+      </div>
+    </div>
+    <!-- Ek hedefler -->
+    <div class="card">
+      <div class="ch"><div><div class="ct">Bugünkü Ek Hedefler</div><div class="cs">Dropdown'dan seç, tikle — max 3</div></div><span class="tag tP" id="ex-tag">0/0</span></div>
+      <div class="mr">
+        <select id="extra-sel" onchange="addExtra()" style="width:100%">
+          <option value="">+ Hedef ekle…</option>
+          <option>🎓 CIPS L4 çalışma</option>
+          <option>📊 Excel çalışma</option>
+          <option>🔍 Power Query</option>
+          <option>📈 Power BI</option>
+          <option>🇬🇧 İngilizce çalışma</option>
+          <option>📚 DGS çalışma</option>
+          <option>💼 SAP MM</option>
+          <option>🎓 MBA araştırma</option>
+          <option>📖 Kitap okuma</option>
+          <option>🎬 Film izle</option>
+          <option>🏃 Yürüyüş</option>
+          <option>💰 Portföy inceleme</option>
+          <option>🧹 Temizlik / düzen</option>
+          <option>🎮 Xbox / oyun</option>
+        </select>
+      </div>
+      <div id="extra-list"></div>
+    </div>
+  </div>
+
+  <!-- Aylık özet -->
+  <div class="card">
+    <div class="ch"><div class="ct">Bu Ay İlerleme</div><span class="tag tN" id="month-lbl"></span></div>
+    <div class="g4">
+      <div><div class="pl"><span>🎬 Film</span><span id="fp">0/4</span></div><div class="pt"><div class="pf b" id="f-bar" style="width:0%"></div></div></div>
+      <div><div class="pl"><span>📖 Kitap</span><span id="kp">0/1</span></div><div class="pt"><div class="pf g" id="k-bar" style="width:0%"></div></div></div>
+      <div><div class="pl"><span>🏋️ Spor</span><span id="spp">0/12</span></div><div class="pt"><div class="pf t" id="sp-bar" style="width:0%"></div></div></div>
+      <div><div class="pl"><span>🎓 CIPS</span><span id="cp">0 gün</span></div><div class="pt"><div class="pf" id="c-bar" style="width:0%"></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAKVİM ═══ -->
+<div class="page" id="page-takvim">
+  <div class="g2">
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct" id="cal-title">Mart 2026</div><div class="cs">Aylık görünüm</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" onclick="calPrev()">‹</button>
+          <button class="btn" onclick="calNext()">›</button>
+          <button class="btn btna" onclick="open_m('m-event')">+ Etkinlik</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="cal-headers"></div>
+      <div class="cal-grid" id="cal-days"></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">Yaklaşan Etkinlikler</div><span class="tag tB" id="ev-count">0 etkinlik</span></div>
+      <div id="event-list"><div style="font-size:12px;color:var(--t3)">Henüz etkinlik yok. + Etkinlik ile ekle.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ YATIRIM ═══ -->
+<div class="page" id="page-yatirim">
+  <div class="g3 mb">
+    <div class="card">
+      <div class="ch"><div class="ct">Bitcoin</div><span class="tag tA">BTC</span></div>
+      <div style="font-family:var(--disp);font-size:24px;font-weight:700" id="y-btc">$—</div>
+      <div style="font-size:12px;margin-top:3px" id="y-btcc">—</div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">Ethereum</div><span class="tag tP">ETH</span></div>
+      <div style="font-family:var(--disp);font-size:24px;font-weight:700" id="y-eth">$—</div>
+      <div style="font-size:12px;margin-top:3px" id="y-ethc">—</div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">Solana</div><span class="tag tT">SOL</span></div>
+      <div style="font-family:var(--disp);font-size:24px;font-weight:700" id="y-sol">$—</div>
+      <div style="font-size:12px;margin-top:3px" id="y-solc">—</div>
+    </div>
+  </div>
+
+  <div class="g2 mb">
+    <!-- Portföy & Forecast -->
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct">Portföy & Forecast</div><div class="cs">Manuel giriş — %12 yıllık büyüme</div></div>
+        <button class="btn btna" onclick="open_m('m-pfolio')">Güncelle</button>
+      </div>
+      <div style="font-family:var(--disp);font-size:32px;font-weight:700;letter-spacing:-1px" id="pf-total">$—</div>
+      <div style="font-size:11px;color:var(--t3);margin-top:2px" id="pf-sub">—</div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--b)">
+        <div style="font-size:11px;color:var(--t3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">%12 yıllık büyüme tahmini</div>
+        <div id="forecast-rows"></div>
+      </div>
+      <div class="chart-w" style="height:180px;margin-top:12px"><canvas id="forecast-c"></canvas></div>
+    </div>
+    <!-- Dağılım -->
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct">Portföy Dağılımı</div></div>
+        <button class="btn btna" onclick="open_m('m-poz')">+ Pozisyon</button>
+      </div>
+      <div class="chart-w"><canvas id="alloc-c"></canvas></div>
+      <table style="margin-top:10px">
+        <thead><tr><th>Sembol</th><th>Tip</th><th>Değer ($)</th><th>%</th><th></th></tr></thead>
+        <tbody id="poz-tb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ct">Aylık Harcamalar</div><button class="btn btna" onclick="open_m('m-harc')">+ Harcama</button></div>
+    <table>
+      <thead><tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th>₺</th><th></th></tr></thead>
+      <tbody id="harc-tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ KİTAP ═══ -->
+<div class="page" id="page-kitap">
+  <div class="g4 mb">
+    <div class="sbox"><div class="n" id="k-tot">0</div><div class="l">Toplam</div></div>
+    <div class="sbox"><div class="n" id="k-yil">0</div><div class="l">Bu Yıl</div></div>
+    <div class="sbox"><div class="n" id="k-avg">—</div><div class="l">Ort. Puan</div></div>
+    <div class="sbox"><div class="n" id="k-pg">—</div><div class="l">Ort. Sayfa</div></div>
+  </div>
+  <div class="g2 mb">
+    <div class="card"><div class="ch"><div class="ct">Kategori Dağılımı</div></div><div class="chart-w"><canvas id="kitap-c"></canvas></div></div>
+    <div class="card">
+      <div class="ch"><div class="ct">Şu An Okuduğum</div><button class="btn" onclick="open_m('m-curbook')">Güncelle</button></div>
+      <div id="curbook-d" style="color:var(--t2);font-size:12px">Henüz eklenmedi</div>
+      <div id="curbook-p" style="display:none;margin-top:12px">
+        <div class="pl"><span>İlerleme</span><span id="curbook-pl">0/0</span></div>
+        <div class="pt"><div class="pf g" id="curbook-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ct">Okunan Kitaplar</div><button class="btn btna" onclick="open_m('m-kitap')">+ Ekle</button></div>
+    <table><thead><tr><th>#</th><th>Kitap</th><th>Yazar</th><th>Kategori</th><th>Ay</th><th>Sayfa</th><th>★</th><th></th></tr></thead><tbody id="kitap-tb"></tbody></table>
+  </div>
+</div>
+
+<!-- ═══ FİLM ═══ -->
+<div class="page" id="page-film">
+  <div class="g4 mb">
+    <div class="sbox"><div class="n" id="fi-tot">0</div><div class="l">Toplam</div></div>
+    <div class="sbox"><div class="n" id="fi-yil">0</div><div class="l">Bu Yıl</div></div>
+    <div class="sbox"><div class="n" id="fi-avg">—</div><div class="l">Ort. Puan</div></div>
+    <div class="sbox"><div class="n" id="fi-fav" style="font-size:14px">—</div><div class="l">En İyi Tür</div></div>
+  </div>
+  <div class="g2 mb">
+    <div class="card"><div class="ch"><div class="ct">Tür Dağılımı</div></div><div class="chart-w"><canvas id="film-c"></canvas></div></div>
+    <div class="card"><div class="ch"><div class="ct">Aylık İzleme</div></div><div class="chart-w"><canvas id="film-mc"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ct">İzlenen Filmler</div><button class="btn btna" onclick="open_m('m-film')">+ Ekle</button></div>
+    <table><thead><tr><th>#</th><th>Film</th><th>Yönetmen</th><th>Yıl</th><th>Tür</th><th>Ay</th><th>★</th><th></th></tr></thead><tbody id="film-tb"></tbody></table>
+  </div>
+</div>
+
+<!-- ═══ KARİYER ═══ -->
+<div class="page" id="page-kariyer">
+  <div class="g2 mb">
+    <!-- Skill Sliders -->
+    <div class="card">
+      <div class="ch"><div><div class="ct">Beceri Seviyeleri</div><div class="cs">Sliderları kendin ayarla</div></div><button class="btn" onclick="saveSkills()">Kaydet</button></div>
+      <div id="skill-sliders">
+        <div class="skill-row"><span class="skill-label">🎓 CIPS L4</span><input type="range" class="skill-slider" id="sk-cips" min="0" max="100" value="10" oninput="updSkill(this)"><span class="skill-val" id="sv-cips">10%</span></div>
+        <div class="skill-row"><span class="skill-label">📊 Excel</span><input type="range" class="skill-slider" id="sk-excel" min="0" max="100" value="55" oninput="updSkill(this)"><span class="skill-val" id="sv-excel">55%</span></div>
+        <div class="skill-row"><span class="skill-label">🔍 Power Query</span><input type="range" class="skill-slider" id="sk-pq" min="0" max="100" value="40" oninput="updSkill(this)"><span class="skill-val" id="sv-pq">40%</span></div>
+        <div class="skill-row"><span class="skill-label">📈 Power BI</span><input type="range" class="skill-slider" id="sk-pbi" min="0" max="100" value="20" oninput="updSkill(this)"><span class="skill-val" id="sv-pbi">20%</span></div>
+        <div class="skill-row"><span class="skill-label">🇬🇧 İngilizce</span><input type="range" class="skill-slider" id="sk-en" min="0" max="100" value="55" oninput="updSkill(this)"><span class="skill-val" id="sv-en">55%</span></div>
+        <div class="skill-row"><span class="skill-label">💼 SAP MM</span><input type="range" class="skill-slider" id="sk-sap" min="0" max="100" value="0" oninput="updSkill(this)"><span class="skill-val" id="sv-sap">0%</span></div>
+        <div class="skill-row"><span class="skill-label">🎓 MBA Hazırlık</span><input type="range" class="skill-slider" id="sk-mba" min="0" max="100" value="0" oninput="updSkill(this)"><span class="skill-val" id="sv-mba">0%</span></div>
+      </div>
+    </div>
+    <!-- CIPS & Hedef Timeline -->
+    <div class="card">
+      <div class="ch"><div class="ct">Kariyer Zaman Çizelgesi</div><span class="tag tA">2025–2036</span></div>
+      <div class="row"><div><div class="rn">🎓 CIPS L4</div><div class="rs">Hedef: 2029</div></div><span class="tag tA">Aktif</span></div>
+      <div class="row"><div><div class="rn">🇬🇧 IELTS (C1)</div><div class="rs">Öncelik 1</div></div><span class="tag tB">Devam</span></div>
+      <div class="row"><div><div class="rn">💼 SAP MM</div><div class="rs">Sonraki faz</div></div><span class="tag tN">2027+</span></div>
+      <div class="row"><div><div class="rn">🎓 DGS (4 yıllık)</div><div class="rs">Yaz planı</div></div><span class="tag tN">Yakında</span></div>
+      <div class="row"><div><div class="rn">🎓 MBA</div><div class="rs">Uzun vadeli</div></div><span class="tag tN">2028+</span></div>
+      <div class="row"><div><div class="rn">🏢 Koç/Sabancı/Multinational</div><div class="rs">Nihai hedef</div></div><span class="tag tP">2030+</span></div>
+    </div>
+  </div>
+
+  <div class="card mb">
+    <div class="ch"><div><div class="ct">Çalışma Günlüğü</div><div class="cs">CIPS çalışmaları yukarıdaki ilerlemeye yansır</div></div><button class="btn btna" onclick="open_m('m-cal')">+ Çalışma Ekle</button></div>
+    <table><thead><tr><th>Tarih</th><th>Alan</th><th>Süre</th><th>Konu</th><th></th></tr></thead><tbody id="cal-tb"></tbody></table>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ct">Kariyer Hedefleri</div><button class="btn" onclick="open_m('m-hef')">+ Hedef Ekle</button></div>
+    <div id="hef-list"></div>
+  </div>
+</div>
+
+<!-- ═══ SPOR ═══ -->
+<div class="page" id="page-spor">
+  <div class="alert aA" style="margin-bottom:12px">⚠️ Sağ kol: ağır yük yok, overhead press yok — brachial plexus</div>
+
+  <div class="g4 mb">
+    <div class="sbox"><div class="n" id="sp-wk">0</div><div class="l">Bu Hafta</div></div>
+    <div class="sbox"><div class="n" id="sp-mo">0</div><div class="l">Bu Ay</div></div>
+    <div class="sbox"><div class="n" id="sp-tot">0</div><div class="l">Toplam</div></div>
+    <div class="sbox"><div class="n" id="sp-fav" style="font-size:13px">—</div><div class="l">En Sık Tip</div></div>
+  </div>
+
+  <!-- AYLLIK ÖLÇÜLER -->
+  <div class="card mb">
+    <div class="ch">
+      <div><div class="ct">Aylık Vücut Ölçüleri</div><div class="cs" id="olcu-ay-lbl">—</div></div>
+      <button class="btn btna" onclick="open_m('m-olcu')">+ Bu Ay Ekle</button>
+    </div>
+    <div class="olcu-row" id="olcu-latest">
+      <div class="olcu-stat"><div class="n" id="ol-kilo">—</div><div class="l">kg</div></div>
+      <div class="olcu-stat"><div class="n" id="ol-bel">—</div><div class="l">Bel cm</div></div>
+      <div class="olcu-stat"><div class="n" id="ol-gogus">—</div><div class="l">Göğüs cm</div></div>
+      <div class="olcu-stat"><div class="n" id="ol-kol">—</div><div class="l">Kol cm</div></div>
+      <div class="olcu-stat"><div class="n" id="ol-bacak">—</div><div class="l">Bacak cm</div></div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="chart-w" style="height:140px"><canvas id="olcu-c"></canvas></div>
+    </div>
+    <table style="margin-top:10px">
+      <thead><tr><th>Ay</th><th>Kilo</th><th>Bel</th><th>Göğüs</th><th>Kol</th><th>Bacak</th><th></th></tr></thead>
+      <tbody id="olcu-tb"></tbody>
+    </table>
+  </div>
+
+  <div class="g2 mb">
+    <div class="card">
+      <div class="ch"><div class="ct">Aylık İlerleme</div></div>
+      <div class="pl"><span>🏋️ Antrenman</span><span id="sp-mo-lbl">0/12</span></div>
+      <div class="pt"><div class="pf t" id="sp-mo-bar" style="width:0%"></div></div>
+      <div class="chart-w"><canvas id="spor-c"></canvas></div>
+    </div>
+    <div class="card"><div class="ch"><div class="ct">Tip Dağılımı</div></div><div class="chart-w"><canvas id="spor-tc"></canvas></div></div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ct">Antrenman Günlüğü</div><button class="btn btna" onclick="open_m('m-antr')">+ Antrenman Ekle</button></div>
+    <table><thead><tr><th>Tarih</th><th>Tip</th><th>Süre</th><th>Not</th><th></th></tr></thead><tbody id="antr-tb"></tbody></table>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- Etkinlik -->
+<div class="ov" id="m-event"><div class="modal">
+  <h3>Etkinlik Ekle</h3>
+  <div class="mr"><label>Başlık</label><input id="ev-title" placeholder="Toplantı, randevu..."></div>
+  <div class="mr"><label>Tarih</label><input id="ev-date" type="date"></div>
+  <div class="mr"><label>Saat</label><input id="ev-time" type="time"></div>
+  <div class="mr"><label>Renk</label>
+    <select id="ev-color">
+      <option value="#5b9cf6">Mavi</option><option value="#e8a435">Sarı</option>
+      <option value="#34c77b">Yeşil</option><option value="#a78bfa">Mor</option>
+      <option value="#f05252">Kırmızı</option><option value="#2dd4bf">Teal</option>
+    </select>
+  </div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-event')">İptal</button><button class="btn btna" onclick="saveEvent()">Kaydet</button></div>
+</div></div>
+
+<!-- Portföy güncelle -->
+<div class="ov" id="m-pfolio"><div class="modal">
+  <h3>Portföy Değerini Güncelle</h3>
+  <div class="mr"><label>Toplam Portföy Değeri ($)</label><input id="pf-input" type="number" step="100" placeholder="12400"></div>
+  <div class="mr"><label>Güncelleme notu</label><input id="pf-note" placeholder="Mart 2026 güncellemesi"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-pfolio')">İptal</button><button class="btn btna" onclick="savePortfolyo()">Kaydet</button></div>
+</div></div>
+
+<!-- Pozisyon -->
+<div class="ov" id="m-poz"><div class="modal">
+  <h3>Pozisyon Ekle</h3>
+  <div class="mr"><label>Sembol</label><input id="pz-s" placeholder="VOO, BTC, KCHOL..."></div>
+  <div class="mr"><label>Tip</label><select id="pz-t"><option>ETF</option><option>Kripto</option><option>BIST Hisse</option><option>Fon</option></select></div>
+  <div class="mr"><label>Değer ($)</label><input id="pz-v" type="number" step="1" placeholder="Güncel değer"></div>
+  <div class="mr"><label>Not</label><input id="pz-n"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-poz')">İptal</button><button class="btn btna" onclick="savePoz()">Kaydet</button></div>
+</div></div>
+
+<!-- Harcama -->
+<div class="ov" id="m-harc"><div class="modal">
+  <h3>Harcama Ekle</h3>
+  <div class="mr"><label>Tarih</label><input id="ha-t" type="date"></div>
+  <div class="mr"><label>Kategori</label><select id="ha-k"><option>Yiyecek</option><option>Ulaşım</option><option>Giyim</option><option>Eğlence</option><option>Sağlık</option><option>Fatura</option><option>Diğer</option></select></div>
+  <div class="mr"><label>Açıklama</label><input id="ha-a"></div>
+  <div class="mr"><label>Tutar (₺)</label><input id="ha-tu" type="number" step="0.01"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-harc')">İptal</button><button class="btn btna" onclick="saveHarc()">Kaydet</button></div>
+</div></div>
+
+<!-- Kitap şu an -->
+<div class="ov" id="m-curbook"><div class="modal">
+  <h3>Şu An Okuduğum</h3>
+  <div class="mr"><label>Kitap Adı</label><input id="cb-k"></div>
+  <div class="mr"><label>Yazar</label><input id="cb-y"></div>
+  <div class="mr"><label>Mevcut Sayfa</label><input id="cb-m" type="number"></div>
+  <div class="mr"><label>Toplam Sayfa</label><input id="cb-tp" type="number"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-curbook')">İptal</button><button class="btn btna" onclick="saveCurBook()">Kaydet</button></div>
+</div></div>
+
+<!-- Kitap ekle -->
+<div class="ov" id="m-kitap"><div class="modal">
+  <h3>Kitap Ekle</h3>
+  <div class="mr"><label>Kitap Adı</label><input id="ki-a"></div>
+  <div class="mr"><label>Yazar</label><input id="ki-y"></div>
+  <div class="mr"><label>Kategori</label><select id="ki-k"><option>Roman</option><option>Kişisel Gelişim</option><option>İş / Finans</option><option>Tarih</option><option>Felsefe</option><option>Bilim</option><option>Diğer</option></select></div>
+  <div class="mr"><label>Sayfa</label><input id="ki-s" type="number"></div>
+  <div class="mr"><label>Bitirildi (Ay)</label><input id="ki-ay" type="month"></div>
+  <div class="mr"><label>Puan (1–5)</label><input id="ki-p" type="number" min="1" max="5"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-kitap')">İptal</button><button class="btn btna" onclick="saveKitap()">Kaydet</button></div>
+</div></div>
+
+<!-- Film ekle -->
+<div class="ov" id="m-film"><div class="modal">
+  <h3>Film Ekle</h3>
+  <div class="mr"><label>Film Adı</label><input id="fi-a"></div>
+  <div class="mr"><label>Yönetmen</label><input id="fi-y"></div>
+  <div class="mr"><label>Yıl</label><input id="fi-yl" type="number"></div>
+  <div class="mr"><label>Tür</label><select id="fi-t"><option>Drama</option><option>Aksiyon</option><option>Gerilim</option><option>Korku</option><option>Komedi</option><option>Bilim Kurgu</option><option>Belgesel</option><option>Animasyon</option><option>Diğer</option></select></div>
+  <div class="mr"><label>İzlendiği Ay</label><input id="fi-ay" type="month"></div>
+  <div class="mr"><label>Puan (1–5)</label><input id="fi-p" type="number" min="1" max="5"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-film')">İptal</button><button class="btn btna" onclick="saveFilm()">Kaydet</button></div>
+</div></div>
+
+<!-- Çalışma -->
+<div class="ov" id="m-cal"><div class="modal">
+  <h3>Çalışma Ekle</h3>
+  <div class="mr"><label>Tarih</label><input id="cl-t" type="date"></div>
+  <div class="mr"><label>Alan</label>
+    <select id="cl-a"><option>CIPS L4</option><option>Excel</option><option>Power Query</option><option>Power BI</option><option>SAP MM</option><option>İngilizce</option><option>DGS</option><option>MBA Hazırlık</option></select>
+  </div>
+  <div class="mr"><label>Süre (dk)</label><input id="cl-s" type="number"></div>
+  <div class="mr"><label>Konu</label><input id="cl-k"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-cal')">İptal</button><button class="btn btna" onclick="saveCal()">Kaydet</button></div>
+</div></div>
+
+<!-- Hedef -->
+<div class="ov" id="m-hef"><div class="modal">
+  <h3>Kariyer Hedefi Ekle</h3>
+  <div class="mr"><label>Hedef</label><input id="hf-a"></div>
+  <div class="mr"><label>Hedef Tarihi</label><input id="hf-t" type="date"></div>
+  <div class="mr"><label>Öncelik</label><select id="hf-o"><option>Yüksek</option><option>Orta</option><option>Düşük</option></select></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-hef')">İptal</button><button class="btn btna" onclick="saveHef()">Kaydet</button></div>
+</div></div>
+
+<!-- Antrenman -->
+<div class="ov" id="m-antr"><div class="modal">
+  <h3>Antrenman Ekle</h3>
+  <div class="mr"><label>Tarih</label><input id="an-t" type="date"></div>
+  <div class="mr"><label>Tip</label><select id="an-tp"><option>Üst Vücut</option><option>Alt Vücut</option><option>Full Body</option><option>Kardiyo</option><option>Mobilite</option></select></div>
+  <div class="mr"><label>Süre (dk)</label><input id="an-s" type="number"></div>
+  <div class="mr"><label>Not</label><input id="an-n"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-antr')">İptal</button><button class="btn btna" onclick="saveAntr()">Kaydet</button></div>
+</div></div>
+
+<!-- Ölçü -->
+<div class="ov" id="m-olcu"><div class="modal">
+  <h3>Aylık Ölçü Ekle</h3>
+  <div class="mr"><label>Ay</label><input id="ol-ay" type="month"></div>
+  <div class="mr"><label>Kilo (kg)</label><input id="ol-kilo" type="number" step="0.1"></div>
+  <div class="mr"><label>Bel (cm)</label><input id="ol-bel-i" type="number" step="0.5"></div>
+  <div class="mr"><label>Göğüs (cm)</label><input id="ol-gogus-i" type="number" step="0.5"></div>
+  <div class="mr"><label>Kol (cm)</label><input id="ol-kol-i" type="number" step="0.5"></div>
+  <div class="mr"><label>Bacak (cm)</label><input id="ol-bacak-i" type="number" step="0.5"></div>
+  <div class="mbr"><button class="btn" onclick="close_m('m-olcu')">İptal</button><button class="btn btna" onclick="saveOlcu()">Kaydet</button></div>
+</div></div>
+
+<script>
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CONFIG
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const SB_URL = 'https://qsnshvuvjjvfbtnvgzpg.supabase.co';  // 'https://xxxx.supabase.co'
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzbnNodnV2amp2ZmJ0bnZnenBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwMDMyMzAsImV4cCI6MjA4OTU3OTIzMH0.WMed4jiebEh-hzyCoW-xubO8C8bZ9WbmAjeBs3oDVFU';  // anon public key
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   STORAGE
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+let sb = null;
+const USE_SB = SB_URL && SB_KEY;
+if (USE_SB) {
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  document.getElementById('sdot').style.background = 'var(--G)';
+  document.getElementById('stxt').textContent = 'Supabase sync';
+} else {
+  document.getElementById('sdot').style.background = 'var(--A)';
+  document.getElementById('stxt').textContent = 'localStorage';
+}
+
+async function dbGet(k) {
+  if (USE_SB) { const {data} = await sb.from('app_data').select('value').eq('key',k).maybeSingle(); return data?.value ?? null; }
+  const v = localStorage.getItem('dos4_'+k); return v ? JSON.parse(v) : null;
+}
+async function dbSet(k, v) {
+  if (USE_SB) { await sb.from('app_data').upsert({key:k, value:v, updated_at:new Date().toISOString()}); }
+  else localStorage.setItem('dos4_'+k, JSON.stringify(v));
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CONSTANTS
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const DAYS_TR = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const NOW = new Date();
+const TODAY = NOW.toISOString().slice(0,10);
+const MONTH = NOW.toISOString().slice(0,7);
+const YEAR = NOW.getFullYear();
+const MTH_TR = MONTHS[NOW.getMonth()];
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   STATE
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+let S = {
+  routines:{}, extras:{}, fc_ticked:{}, monthly:{},
+  portfolio:{total:0, note:'', updated:''},
+  pozisyonlar:[], harcamalar:[],
+  kitaplar:[], currentBook:null, filmler:[],
+  calismalar:[], hedefler:[], antrenmanlar:[],
+  olcular:[],
+  events:[],
+  skills:{cips:10, excel:55, pq:40, pbi:20, en:55, sap:0, mba:0}
+};
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   INIT
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+async function init() {
+  setupDate();
+  fetchWeather(); fetchCrypto(); fetchFX();
+  const KEYS = ['routines','extras','fc_ticked','monthly','portfolio','pozisyonlar',
+    'harcamalar','kitaplar','currentBook','filmler','calismalar','hedefler',
+    'antrenmanlar','olcular','events','skills'];
+  for (const k of KEYS) { const v = await dbGet(k); if (v !== null) S[k] = v; }
+  renderAll();
+}
+
+function renderAll() {
+  renderRoutines(); renderExtras(); renderFC(); renderMonthly();
+  renderPortfolio(); renderPozisyonlar(); renderHarcamalar();
+  renderKitaplar(); renderCurrentBook(); renderFilmler();
+  renderCalismalar(); renderHedefler(); renderAntrenmanlar();
+  renderOlcular(); renderCalendar(); renderSkills();
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DATE
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function setupDate() {
+  const FULL_DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  document.getElementById('tbadge').textContent = `${FULL_DAYS[NOW.getDay()]}, ${NOW.getDate()} ${MTH_TR}`;
+  document.getElementById('month-lbl').textContent = `${MTH_TR} ${YEAR}`;
+  if ([1,3,6].includes(NOW.getDay())) document.getElementById('spor-ri').style.display='flex';
+  const alerts = {10:'📊 Yatırım review günü!', 11:'💳 Kart özeti günü.', 21:'💳 İşbank + DenizBank ödeme günü.', 27:'💳 Akbank ödeme günü.'};
+  if (alerts[NOW.getDate()]) {
+    document.getElementById('day-alert').style.display='flex';
+    document.getElementById('day-alert-txt').textContent = alerts[NOW.getDate()];
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FINANCIAL COUNTERS
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function renderFC() {
+  const d = NOW.getDate(), tck = S.fc_ticked[MONTH] || {};
+  [10,11,21,27].forEach(target => {
+    const el = document.getElementById('fc-'+target);
+    const nl = document.getElementById('fc-'+target+'-n');
+    const done = !!tck[target];
+    let dt = new Date(YEAR, NOW.getMonth(), target);
+    if (d > target) dt = new Date(YEAR, NOW.getMonth()+1, target);
+    const diff = Math.ceil((dt - NOW) / 86400000);
+    nl.textContent = done ? '✓' : (diff <= 0 ? 'BUGÜN' : diff);
+    el.className = 'fcnt' + (done ? ' ticked' : (diff <= 0 ? ' today' : ''));
+  });
+}
+function tickFC(day) {
+  if (!S.fc_ticked[MONTH]) S.fc_ticked[MONTH] = {};
+  S.fc_ticked[MONTH][day] = !S.fc_ticked[MONTH][day];
+  dbSet('fc_ticked', S.fc_ticked); renderFC();
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   WEATHER
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+async function fetchWeather() {
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.42&longitude=27.14&current_weather=true&hourly=relativehumidity_2m,apparent_temperature,windspeed_10m&timezone=Europe%2FIstanbul');
+    const d = await r.json(); const cw = d.current_weather;
+    document.getElementById('w-temp').innerHTML = Math.round(cw.temperature)+'<span>°C</span>';
+    const C={0:'Açık',1:'Açık',2:'Parçalı bulutlu',3:'Kapalı',45:'Sisli',51:'Hafif yağmur',61:'Yağmurlu',80:'Sağanak',95:'Gök gürültülü'};
+    const desc = C[cw.weathercode]||'Karışık';
+    document.getElementById('w-desc').textContent = desc;
+    document.getElementById('w-cond').textContent = desc;
+    const h=d.hourly, hr=NOW.getHours();
+    document.getElementById('w-feel').textContent = Math.round(h.apparent_temperature[hr])+'°C';
+    document.getElementById('w-hum').textContent  = h.relativehumidity_2m[hr]+'%';
+    document.getElementById('w-wind').textContent = Math.round(cw.windspeed)+' km/h';
+  } catch(e) { document.getElementById('w-desc').textContent='Alınamadı'; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PRICES
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+async function fetchCrypto() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true');
+    if (!r.ok) throw 0;
+    const d = await r.json();
+    const $ = n => '$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
+    const c = n => `<span class="${n>=0?'up':'dn'}">${n>=0?'+':''}${Number(n).toFixed(2)}%</span>`;
+    if (d.bitcoin)  { sp('b-btc','b-btcc',$(d.bitcoin.usd),c(d.bitcoin.usd_24h_change));   sp('y-btc','y-btcc',$(d.bitcoin.usd),c(d.bitcoin.usd_24h_change)+' bugün'); }
+    if (d.ethereum) { sp('b-eth','b-ethc',$(d.ethereum.usd),c(d.ethereum.usd_24h_change)); sp('y-eth','y-ethc',$(d.ethereum.usd),c(d.ethereum.usd_24h_change)+' bugün'); }
+    if (d.solana)   { sp('b-sol','b-solc',$(d.solana.usd),c(d.solana.usd_24h_change));     sp('y-sol','y-solc',$(d.solana.usd),c(d.solana.usd_24h_change)+' bugün'); }
+    document.getElementById('price-upd').textContent = NOW.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+  } catch(e) {
+    ['b-btcc','b-ethc','b-solc'].forEach(id => { const el=document.getElementById(id); if(el) el.innerHTML='<span style="color:var(--t3)">limit — birazdan</span>'; });
+  }
+}
+async function fetchFX() {
+  try {
+    const r = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    const d = await r.json();
+    const rate = d.rates?.TRY;
+    if (rate) document.getElementById('b-usd').textContent = '₺'+rate.toFixed(2);
+  } catch(e) {}
+}
+function sp(pid, cid, pTxt, cHtml) {
+  const pe=document.getElementById(pid), ce=document.getElementById(cid);
+  if(pe) pe.textContent=pTxt; if(ce) ce.innerHTML=cHtml;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ROUTINES
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function tickR(el) {
+  const key = el.dataset.key;
+  const txt = el.nextElementSibling;
+  const on = el.classList.toggle('on');
+  txt.classList.toggle('on', on);
+  if (!S.routines[TODAY]) S.routines[TODAY] = {};
+  S.routines[TODAY][key] = on;
+  dbSet('routines', S.routines); updateRTag();
+}
+function renderRoutines() {
+  const done = S.routines[TODAY] || {};
+  document.querySelectorAll('#routine-list .gck').forEach(el => {
+    const k = el.dataset.key; const txt = el.nextElementSibling;
+    if (done[k]) { el.classList.add('on'); txt.classList.add('on'); }
+  });
+  updateRTag();
+}
+function updateRTag() {
+  const done = S.routines[TODAY] || {};
+  const items = document.querySelectorAll('#routine-list .gi:not([style*="none"])');
+  const total = items.length;
+  const count = Object.values(done).filter(Boolean).length;
+  const el = document.getElementById('r-tag');
+  el.textContent = count+'/'+total;
+  el.className = 'tag '+(count===total&&total>0?'tG':'tA');
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   EXTRAS
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function addExtra() {
+  const sel = document.getElementById('extra-sel');
+  const val = sel.value; if (!val) return;
+  if (!S.extras[TODAY]) S.extras[TODAY] = [];
+  if (S.extras[TODAY].length>=3 || S.extras[TODAY].find(e=>e.text===val)) { sel.value=''; return; }
+  S.extras[TODAY].push({text:val, done:false});
+  dbSet('extras', S.extras); sel.value=''; renderExtras();
+}
+function tickExtra(i) { S.extras[TODAY][i].done=!S.extras[TODAY][i].done; dbSet('extras',S.extras); renderExtras(); }
+function removeExtra(i) { S.extras[TODAY].splice(i,1); dbSet('extras',S.extras); renderExtras(); }
+function renderExtras() {
+  const list = document.getElementById('extra-list');
+  const items = S.extras[TODAY] || [];
+  list.innerHTML = '';
+  items.forEach((e,i) => {
+    const d = document.createElement('div'); d.className='gi';
+    d.innerHTML = `<div class="gck${e.done?' on':''}" onclick="tickExtra(${i})"></div><div class="gt${e.done?' on':''}" style="flex:1">${e.text}</div><span class="del" onclick="removeExtra(${i})">✕</span>`;
+    list.appendChild(d);
+  });
+  const done=items.filter(e=>e.done).length, total=items.length;
+  const el=document.getElementById('ex-tag');
+  el.textContent=done+'/'+total;
+  el.className='tag '+(total>0&&done===total?'tG':'tP');
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MONTHLY GOALS
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function mg() { return S.monthly[MONTH]||{film:0,kitap:0,spor:0,cips:0}; }
+function setMG(k,v) { if(!S.monthly[MONTH])S.monthly[MONTH]={film:0,kitap:0,spor:0,cips:0}; S.monthly[MONTH][k]=v; dbSet('monthly',S.monthly); renderMonthly(); }
+function incMG(k) { const c=mg(); setMG(k,(c[k]||0)+1); }
+
+function renderMonthly() {
+  const m=mg();
+  const set=(bar,lbl,v,max)=>{document.getElementById(bar).style.width=Math.min(100,(v/max)*100)+'%'; document.getElementById(lbl).textContent=v+'/'+max;};
+  set('f-bar','fp',m.film||0,4);
+  set('k-bar','kp',m.kitap||0,1);
+  set('sp-bar','spp',m.spor||0,12);
+  // CIPS: sadece sayı göster, fixed max yok
+  const cipsD = (S.calismalar||[]).filter(c=>c.a==='CIPS L4'&&c.t.slice(0,7)===MONTH).length;
+  document.getElementById('c-bar').style.width = Math.min(100,(cipsD/20)*100)+'%';
+  document.getElementById('cp').textContent = cipsD+' gün';
+  if(document.getElementById('sp-mo-bar')) { document.getElementById('sp-mo-bar').style.width=Math.min(100,((m.spor||0)/12)*100)+'%'; document.getElementById('sp-mo-lbl').textContent=(m.spor||0)+'/12'; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PORTFOLIO & FORECAST
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function savePortfolyo() {
+  S.portfolio = {total:parseFloat(document.getElementById('pf-input').value)||0, note:document.getElementById('pf-note').value, updated:TODAY};
+  dbSet('portfolio',S.portfolio); renderPortfolio(); close_m('m-pfolio');
+}
+
+function renderPortfolio() {
+  const pf = S.portfolio;
+  const tot = pf.total || 0;
+  document.getElementById('pf-total').textContent = '$'+tot.toLocaleString('en-US',{maximumFractionDigits:0});
+  document.getElementById('pf-sub').textContent = pf.updated ? `Son güncelleme: ${pf.updated}` : 'Henüz girilmedi — sağ üstten güncelle';
+
+  // Forecast %12 yıllık
+  const rows = document.getElementById('forecast-rows');
+  rows.innerHTML = '';
+  const years = [1,3,5,10];
+  years.forEach(y => {
+    const val = tot * Math.pow(1.12, y);
+    const div = document.createElement('div'); div.className='forecast-row';
+    div.innerHTML = `<span style="font-size:12px;color:var(--t2)">${y} yıl sonra (${YEAR+y})</span><span class="forecast-num" style="color:var(--G)">$${val.toLocaleString('en-US',{maximumFractionDigits:0})}</span>`;
+    rows.appendChild(div);
+  });
+  renderForecastChart(tot);
+}
+
+let forecastChart = null;
+function renderForecastChart(start) {
+  if (forecastChart) { forecastChart.destroy(); forecastChart=null; }
+  const labels=[], data=[];
+  for(let y=0;y<=10;y++) { labels.push(YEAR+y); data.push(Math.round(start*Math.pow(1.12,y))); }
+  forecastChart = new Chart(document.getElementById('forecast-c'), {
+    type:'line',
+    data:{labels, datasets:[{data, borderColor:'#34c77b', backgroundColor:'rgba(52,199,123,.08)', fill:true, tension:.4, pointRadius:3, pointBackgroundColor:'#34c77b'}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{ticks:{color:'#888898',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}, y:{ticks:{color:'#888898',font:{size:10},callback:v=>'$'+v.toLocaleString('en-US',{maximumFractionDigits:0})},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   POZİSYONLAR
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function savePoz(){
+  const p={id:Date.now(),s:document.getElementById('pz-s').value.toUpperCase(),t:document.getElementById('pz-t').value,v:parseFloat(document.getElementById('pz-v').value)||0,n:document.getElementById('pz-n').value};
+  if(!p.s)return; S.pozisyonlar.push(p); dbSet('pozisyonlar',S.pozisyonlar); renderPozisyonlar(); renderAllocChart(); close_m('m-poz');
+}
+function delPoz(id){S.pozisyonlar=S.pozisyonlar.filter(p=>p.id!==id);dbSet('pozisyonlar',S.pozisyonlar);renderPozisyonlar();renderAllocChart();}
+function renderPozisyonlar(){
+  const tb=document.getElementById('poz-tb'); tb.innerHTML='';
+  const tot=S.pozisyonlar.reduce((a,p)=>a+p.v,0);
+  S.pozisyonlar.forEach(p=>{
+    const pct=tot>0?((p.v/tot)*100).toFixed(1):'0';
+    tb.innerHTML+=`<tr><td><b>${p.s}</b></td><td>${p.t}</td><td>$${p.v.toLocaleString('en-US',{maximumFractionDigits:0})}</td><td>${pct}%</td><td><span class="del" onclick="delPoz(${p.id})">✕</span></td></tr>`;
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HARCAMALAR
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function saveHarc(){const h={id:Date.now(),t:document.getElementById('ha-t').value,k:document.getElementById('ha-k').value,a:document.getElementById('ha-a').value,tu:parseFloat(document.getElementById('ha-tu').value)||0};S.harcamalar.push(h);dbSet('harcamalar',S.harcamalar);renderHarcamalar();close_m('m-harc');}
+function delHarc(id){S.harcamalar=S.harcamalar.filter(h=>h.id!==id);dbSet('harcamalar',S.harcamalar);renderHarcamalar();}
+function renderHarcamalar(){const tb=document.getElementById('harc-tb');tb.innerHTML='';[...S.harcamalar].sort((a,b)=>b.t.localeCompare(a.t)).forEach(h=>{tb.innerHTML+=`<tr><td>${h.t}</td><td>${h.k}</td><td>${h.a}</td><td>₺${h.tu.toFixed(2)}</td><td><span class="del" onclick="delHarc(${h.id})">✕</span></td></tr>`;});}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   KİTAPLAR
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function saveCurBook(){S.currentBook={k:document.getElementById('cb-k').value,y:document.getElementById('cb-y').value,m:parseInt(document.getElementById('cb-m').value)||0,tp:parseInt(document.getElementById('cb-tp').value)||0};dbSet('currentBook',S.currentBook);renderCurrentBook();close_m('m-curbook');}
+function renderCurrentBook(){const cb=S.currentBook;const el=document.getElementById('curbook-d'),pg=document.getElementById('curbook-p');if(!cb||!cb.k){el.textContent='Henüz eklenmedi';pg.style.display='none';return;}el.innerHTML=`<b style="color:var(--t)">${cb.k}</b><br><span style="color:var(--t3)">${cb.y}</span>`;if(cb.tp>0){pg.style.display='block';const pct=Math.round((cb.m/cb.tp)*100);document.getElementById('curbook-pl').textContent=cb.m+' / '+cb.tp+' (%'+pct+')';document.getElementById('curbook-bar').style.width=pct+'%';}}
+function saveKitap(){const k={id:Date.now(),a:document.getElementById('ki-a').value,y:document.getElementById('ki-y').value,k:document.getElementById('ki-k').value,s:parseInt(document.getElementById('ki-s').value)||0,ay:document.getElementById('ki-ay').value,p:parseInt(document.getElementById('ki-p').value)||0};if(!k.a)return;S.kitaplar.push(k);if(k.ay.slice(0,7)===MONTH)incMG('kitap');dbSet('kitaplar',S.kitaplar);renderKitaplar();renderKitapChart();close_m('m-kitap');}
+function delKitap(id){S.kitaplar=S.kitaplar.filter(k=>k.id!==id);dbSet('kitaplar',S.kitaplar);renderKitaplar();renderKitapChart();}
+function renderKitaplar(){const tb=document.getElementById('kitap-tb');tb.innerHTML='';const sr=[...S.kitaplar].sort((a,b)=>b.ay.localeCompare(a.ay));sr.forEach((k,i)=>{const st='★'.repeat(k.p)+'<span style="color:var(--t3)">'+('☆'.repeat(5-k.p))+'</span>';tb.innerHTML+=`<tr><td>${i+1}</td><td><b>${k.a}</b></td><td>${k.y}</td><td>${k.k}</td><td>${k.ay}</td><td>${k.s||'—'}</td><td class="stars">${st}</td><td><span class="del" onclick="delKitap(${k.id})">✕</span></td></tr>`;});const yr=S.kitaplar.filter(k=>k.ay.startsWith(YEAR));const pu=S.kitaplar.filter(k=>k.p>0);const sa=S.kitaplar.filter(k=>k.s>0);document.getElementById('k-tot').textContent=S.kitaplar.length;document.getElementById('k-yil').textContent=yr.length;document.getElementById('k-avg').textContent=pu.length?(pu.reduce((a,k)=>a+k.p,0)/pu.length).toFixed(1):'—';document.getElementById('k-pg').textContent=sa.length?Math.round(sa.reduce((a,k)=>a+k.s,0)/sa.length):'—';}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FİLMLER
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function saveFilm(){const f={id:Date.now(),a:document.getElementById('fi-a').value,y:document.getElementById('fi-y').value,yl:parseInt(document.getElementById('fi-yl').value)||YEAR,t:document.getElementById('fi-t').value,ay:document.getElementById('fi-ay').value,p:parseInt(document.getElementById('fi-p').value)||0};if(!f.a)return;S.filmler.push(f);if(f.ay.slice(0,7)===MONTH)incMG('film');dbSet('filmler',S.filmler);renderFilmler();renderFilmChart();renderFilmMChart();close_m('m-film');}
+function delFilm(id){S.filmler=S.filmler.filter(f=>f.id!==id);dbSet('filmler',S.filmler);renderFilmler();renderFilmChart();}
+function renderFilmler(){const tb=document.getElementById('film-tb');tb.innerHTML='';[...S.filmler].sort((a,b)=>b.ay.localeCompare(a.ay)).forEach((f,i)=>{const st='★'.repeat(f.p)+'<span style="color:var(--t3)">'+('☆'.repeat(5-f.p))+'</span>';tb.innerHTML+=`<tr><td>${i+1}</td><td><b>${f.a}</b></td><td>${f.y}</td><td>${f.yl}</td><td>${f.t}</td><td>${f.ay}</td><td class="stars">${st}</td><td><span class="del" onclick="delFilm(${f.id})">✕</span></td></tr>`;});const yr=S.filmler.filter(f=>f.ay.startsWith(YEAR));const pu=S.filmler.filter(f=>f.p>0);const tc={};S.filmler.forEach(f=>{tc[f.t]=(tc[f.t]||0)+1;});const fav=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';document.getElementById('fi-tot').textContent=S.filmler.length;document.getElementById('fi-yil').textContent=yr.length;document.getElementById('fi-avg').textContent=pu.length?(pu.reduce((a,f)=>a+f.p,0)/pu.length).toFixed(1):'—';document.getElementById('fi-fav').textContent=fav;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ÇALIŞMA
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function saveCal(){const c={id:Date.now(),t:document.getElementById('cl-t').value,a:document.getElementById('cl-a').value,s:parseInt(document.getElementById('cl-s').value)||0,k:document.getElementById('cl-k').value};S.calismalar.push(c);if(c.a==='CIPS L4'&&c.t.slice(0,7)===MONTH)incMG('cips');dbSet('calismalar',S.calismalar);renderCalismalar();renderMonthly();close_m('m-cal');}
+function delCal(id){S.calismalar=S.calismalar.filter(c=>c.id!==id);dbSet('calismalar',S.calismalar);renderCalismalar();}
+function renderCalismalar(){const tb=document.getElementById('cal-tb');tb.innerHTML='';[...S.calismalar].sort((a,b)=>b.t.localeCompare(a.t)).forEach(c=>{const cl=c.a==='CIPS L4'?'tA':'tN';tb.innerHTML+=`<tr><td>${c.t}</td><td><span class="tag ${cl}">${c.a}</span></td><td>${c.s} dk</td><td>${c.k}</td><td><span class="del" onclick="delCal(${c.id})">✕</span></td></tr>`;});renderMonthly();}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   HEDEFLER
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function saveHef(){const h={id:Date.now(),a:document.getElementById('hf-a').value,t:document.getElementById('hf-t').value,o:document.getElementById('hf-o').value,done:false};if(!h.a)return;S.hedefler.push(h);dbSet('hedefler',S.hedefler);renderHedefler();close_m('m-hef');}
+function toggleHef(id){const h=S.hedefler.find(h=>h.id===id);if(h)h.done=!h.done;dbSet('hedefler',S.hedefler);renderHedefler();}
+function delHef(id){S.hedefler=S.hedefler.filter(h=>h.id!==id);dbSet('hedefler',S.hedefler);renderHedefler();}
+function renderHedefler(){const el=document.getElementById('hef-list');el.innerHTML='';S.hedefler.forEach(h=>{const tc=h.o==='Yüksek'?'tR':h.o==='Orta'?'tA':'tN';const d=document.createElement('div');d.className='row';d.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><div class="gck${h.done?' on':''}" onclick="toggleHef(${h.id})" style="cursor:pointer"></div><div><div class="rn" style="${h.done?'text-decoration:line-through;color:var(--t3)':''}">${h.a}</div><div class="rs">${h.t}</div></div></div><div style="display:flex;align-items:center;gap:8px"><span class="tag ${tc}">${h.o}</span><span class="del" onclick="delHef(${h.id})">✕</span></div>`;el.appendChild(d);});}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ANTRENMAN
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function saveAntr(){const a={id:Date.now(),t:document.getElementById('an-t').value,tp:document.getElementById('an-tp').value,s:parseInt(document.getElementById('an-s').value)||0,n:document.getElementById('an-n').value};S.antrenmanlar.push(a);if(a.t.slice(0,7)===MONTH)incMG('spor');dbSet('antrenmanlar',S.antrenmanlar);renderAntrenmanlar();renderSporChart();renderSporTChart();close_m('m-antr');}
+function delAntr(id){S.antrenmanlar=S.antrenmanlar.filter(a=>a.id!==id);dbSet('antrenmanlar',S.antrenmanlar);renderAntrenmanlar();}
+function renderAntrenmanlar(){const tb=document.getElementById('antr-tb');tb.innerHTML='';[...S.antrenmanlar].sort((a,b)=>b.t.localeCompare(a.t)).forEach(a=>{tb.innerHTML+=`<tr><td>${a.t}</td><td>${a.tp}</td><td>${a.s} dk</td><td>${a.n}</td><td><span class="del" onclick="delAntr(${a.id})">✕</span></td></tr>`;});const wk=new Date(NOW);wk.setDate(NOW.getDate()-NOW.getDay());const wkS=wk.toISOString().slice(0,10);document.getElementById('sp-wk').textContent=S.antrenmanlar.filter(a=>a.t>=wkS).length;document.getElementById('sp-mo').textContent=S.antrenmanlar.filter(a=>a.t.slice(0,7)===MONTH).length;document.getElementById('sp-tot').textContent=S.antrenmanlar.length;const tc={};S.antrenmanlar.forEach(a=>{tc[a.tp]=(tc[a.tp]||0)+1;});document.getElementById('sp-fav').textContent=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ÖLÇÜLER
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function saveOlcu(){
+  const o={id:Date.now(),ay:document.getElementById('ol-ay').value,kilo:parseFloat(document.getElementById('ol-kilo').value)||0,bel:parseFloat(document.getElementById('ol-bel-i').value)||0,gogus:parseFloat(document.getElementById('ol-gogus-i').value)||0,kol:parseFloat(document.getElementById('ol-kol-i').value)||0,bacak:parseFloat(document.getElementById('ol-bacak-i').value)||0};
+  // Aynı ay varsa güncelle
+  const idx=S.olcular.findIndex(x=>x.ay===o.ay);
+  if(idx>=0) S.olcular[idx]=o; else S.olcular.push(o);
+  S.olcular.sort((a,b)=>b.ay.localeCompare(a.ay));
+  dbSet('olcular',S.olcular); renderOlcular(); renderOlcuChart(); close_m('m-olcu');
+}
+function delOlcu(id){S.olcular=S.olcular.filter(o=>o.id!==id);dbSet('olcular',S.olcular);renderOlcular();}
+function renderOlcular(){
+  const latest=S.olcular[0];
+  if(latest){
+    document.getElementById('ol-kilo').textContent=latest.kilo||'—';
+    document.getElementById('ol-bel').textContent=latest.bel||'—';
+    document.getElementById('ol-gogus').textContent=latest.gogus||'—';
+    document.getElementById('ol-kol').textContent=latest.kol||'—';
+    document.getElementById('ol-bacak').textContent=latest.bacak||'—';
+    document.getElementById('olcu-ay-lbl').textContent='Son ölçü: '+latest.ay;
+  }
+  const tb=document.getElementById('olcu-tb'); tb.innerHTML='';
+  S.olcular.forEach(o=>{
+    tb.innerHTML+=`<tr><td><b>${o.ay}</b></td><td>${o.kilo||'—'}</td><td>${o.bel||'—'}</td><td>${o.gogus||'—'}</td><td>${o.kol||'—'}</td><td>${o.bacak||'—'}</td><td><span class="del" onclick="delOlcu(${o.id})">✕</span></td></tr>`;
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SKILLS
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function updSkill(el) {
+  const key = el.id.replace('sk-','');
+  document.getElementById('sv-'+key).textContent = el.value+'%';
+}
+function saveSkills() {
+  const keys=['cips','excel','pq','pbi','en','sap','mba'];
+  keys.forEach(k=>{S.skills[k]=parseInt(document.getElementById('sk-'+k).value)||0;});
+  dbSet('skills',S.skills);
+}
+function renderSkills() {
+  const keys=['cips','excel','pq','pbi','en','sap','mba'];
+  keys.forEach(k=>{
+    const el=document.getElementById('sk-'+k);
+    const sv=document.getElementById('sv-'+k);
+    if(el&&S.skills[k]!==undefined){el.value=S.skills[k];sv.textContent=S.skills[k]+'%';}
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TAKVİM
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+let calYear = YEAR, calMonth = NOW.getMonth();
+
+function saveEvent(){
+  const ev={id:Date.now(),title:document.getElementById('ev-title').value,date:document.getElementById('ev-date').value,time:document.getElementById('ev-time').value,color:document.getElementById('ev-color').value};
+  if(!ev.title||!ev.date)return;
+  S.events.push(ev); S.events.sort((a,b)=>a.date.localeCompare(b.date));
+  dbSet('events',S.events); renderCalendar(); close_m('m-event');
+}
+function delEvent(id){S.events=S.events.filter(e=>e.id!==id);dbSet('events',S.events);renderCalendar();}
+
+function calPrev(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalendar();}
+function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCalendar();}
+
+function renderCalendar(){
+  document.getElementById('cal-title').textContent = MONTHS[calMonth]+' '+calYear;
+
+  // Headers
+  const hdr=document.getElementById('cal-headers'); hdr.innerHTML='';
+  DAYS_TR.forEach(d=>{const el=document.createElement('div');el.className='cal-hdr';el.textContent=d;hdr.appendChild(el);});
+
+  // Days
+  const grid=document.getElementById('cal-days'); grid.innerHTML='';
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const eventDates=new Set(S.events.filter(e=>e.date.startsWith(calYear+'-'+String(calMonth+1).padStart(2,'0'))).map(e=>e.date));
+
+  for(let i=0;i<firstDay;i++){const el=document.createElement('div');el.className='cal-day other';grid.appendChild(el);}
+  for(let d=1;d<=daysInMonth;d++){
+    const el=document.createElement('div'); el.className='cal-day';
+    const dateStr=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    if(dateStr===TODAY) el.classList.add('today');
+    if(eventDates.has(dateStr)) el.classList.add('has-event');
+    el.textContent=d; grid.appendChild(el);
+  }
+
+  // Event list: upcoming from today
+  const evList=document.getElementById('event-list'); evList.innerHTML='';
+  const upcoming=S.events.filter(e=>e.date>=TODAY).slice(0,15);
+  document.getElementById('ev-count').textContent=upcoming.length+' etkinlik';
+  if(!upcoming.length){evList.innerHTML='<div style="font-size:12px;color:var(--t3)">Yaklaşan etkinlik yok.</div>';return;}
+  upcoming.forEach(ev=>{
+    const div=document.createElement('div'); div.className='event-item';
+    const isToday=ev.date===TODAY;
+    div.innerHTML=`<div class="event-dot" style="background:${ev.color}"></div><div class="event-date">${isToday?'Bugün':ev.date.slice(5)}</div><div class="event-info" style="flex:1"><p>${ev.title}</p>${ev.time?`<span>${ev.time}</span>`:''}</div><span class="del" onclick="delEvent(${ev.id})">✕</span>`;
+    evList.appendChild(div);
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CHARTS
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const COLORS=['#e8a435','#5b9cf6','#34c77b','#a78bfa','#2dd4bf','#f05252','#f59e42','#818cf8'];
+const CO={plugins:{legend:{labels:{color:'#888898',font:{size:11}}}},scales:{x:{ticks:{color:'#888898',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#888898',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}};
+let CH={};
+function dc(id){if(CH[id]){CH[id].destroy();CH[id]=null;}}
+
+function renderAllocChart(){
+  dc('alloc');
+  const labels=S.pozisyonlar.map(p=>p.s), data=S.pozisyonlar.map(p=>p.v);
+  if(!data.length)return;
+  CH['alloc']=new Chart(document.getElementById('alloc-c'),{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:COLORS,borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#888898',font:{size:11}}}},cutout:'65%'}});
+}
+function renderKitapChart(){
+  dc('kitap');const cats={};S.kitaplar.forEach(k=>{cats[k.k]=(cats[k.k]||0)+1;});
+  if(!Object.keys(cats).length)return;
+  CH['kitap']=new Chart(document.getElementById('kitap-c'),{type:'doughnut',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:COLORS,borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#888898',font:{size:11}}}},cutout:'60%'}});
+}
+function renderFilmChart(){
+  dc('film');const cats={};S.filmler.forEach(f=>{cats[f.t]=(cats[f.t]||0)+1;});
+  if(!Object.keys(cats).length)return;
+  CH['film']=new Chart(document.getElementById('film-c'),{type:'doughnut',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:COLORS,borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#888898',font:{size:11}}}},cutout:'60%'}});
+}
+function renderFilmMChart(){
+  dc('film-m');const mc={};MONTHS.forEach(m=>mc[m]=0);
+  S.filmler.filter(f=>f.ay.startsWith(YEAR)).forEach(f=>{const m=MONTHS[parseInt(f.ay.slice(5,7))-1];if(m)mc[m]++;});
+  CH['film-m']=new Chart(document.getElementById('film-mc'),{type:'bar',data:{labels:MONTHS,datasets:[{data:Object.values(mc),backgroundColor:'rgba(91,156,246,.55)',borderRadius:3,borderSkipped:false}]},options:{...CO,plugins:{legend:{display:false}}}});
+}
+function renderSporChart(){
+  dc('spor');const mc={};MONTHS.forEach(m=>mc[m]=0);
+  S.antrenmanlar.filter(a=>a.t.startsWith(YEAR)).forEach(a=>{const m=MONTHS[parseInt(a.t.slice(5,7))-1];if(m)mc[m]++;});
+  CH['spor']=new Chart(document.getElementById('spor-c'),{type:'bar',data:{labels:MONTHS,datasets:[{data:Object.values(mc),backgroundColor:'rgba(45,212,191,.55)',borderRadius:3,borderSkipped:false}]},options:{...CO,plugins:{legend:{display:false}}}});
+}
+function renderSporTChart(){
+  dc('spor-t');const tc={};S.antrenmanlar.forEach(a=>{tc[a.tp]=(tc[a.tp]||0)+1;});
+  if(!Object.keys(tc).length)return;
+  CH['spor-t']=new Chart(document.getElementById('spor-tc'),{type:'doughnut',data:{labels:Object.keys(tc),datasets:[{data:Object.values(tc),backgroundColor:COLORS,borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#888898',font:{size:11}}}},cutout:'60%'}});
+}
+function renderOlcuChart(){
+  dc('olcu');
+  const sorted=[...S.olcular].sort((a,b)=>a.ay.localeCompare(b.ay));
+  if(!sorted.length)return;
+  CH['olcu']=new Chart(document.getElementById('olcu-c'),{
+    type:'line',
+    data:{labels:sorted.map(o=>o.ay),datasets:[
+      {label:'Kilo',data:sorted.map(o=>o.kilo),borderColor:'#2dd4bf',tension:.4,pointRadius:3,fill:false},
+      {label:'Bel',data:sorted.map(o=>o.bel),borderColor:'#a78bfa',tension:.4,pointRadius:3,fill:false},
+    ]},
+    options:{...CO,plugins:{legend:{labels:{color:'#888898',font:{size:10}}}}}
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   NAV & MODALS
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function go(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('page-'+id).classList.add('on');
+  btn.classList.add('on');
+  if(id==='yatirim'){renderAllocChart(); renderPortfolio();}
+  if(id==='kitap'){renderKitapChart();}
+  if(id==='film'){renderFilmChart();renderFilmMChart();}
+  if(id==='spor'){renderSporChart();renderSporTChart();renderOlcuChart();}
+  if(id==='takvim'){renderCalendar();}
+}
+
+function open_m(id){
+  document.getElementById(id).classList.add('on');
+  ['ha-t','cl-t','an-t'].forEach(f=>{const e=document.getElementById(f);if(e)e.value=TODAY;});
+  ['ki-ay','fi-ay','ol-ay'].forEach(f=>{const e=document.getElementById(f);if(e)e.value=MONTH;});
+  document.getElementById('pz-ay') && (document.getElementById('pz-ay').value=MONTH);
+  document.getElementById('ev-date') && (document.getElementById('ev-date').value=TODAY);
+}
+function close_m(id){document.getElementById(id).classList.remove('on');}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on');}));
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   START
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+init();
+</script>
+</body>
+</html>
